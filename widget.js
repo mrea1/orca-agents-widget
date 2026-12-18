@@ -1,9 +1,10 @@
 // Orca agents on each machine: who needs you, who works, and how many PRs each machine sent to review and merged today. Each machine serves its own status inside the tailnet.
-const VERSION = "0.0.1";   // shown in the widget; each change is a release
+const VERSION = "0.0.2";   // shown in the widget; each change is a release
 const MACHINES = [
   { name: "Dox laptop", short: "Dox", url: "https://matts-macbook-pro-2.tail292421.ts.net/orca-agents", logo: "https://icons.duckduckgo.com/ip3/doximity.com.ico" },
   { name: "Radar laptop", short: "Radar", url: "https://matts-macbook-pro-16-inch-m5-pro.tail292421.ts.net/orca-agents", logo: "https://icons.duckduckgo.com/ip3/goradar.com.ico" },
-];   // each machine's company icon, as the site serves it
+  { name: "Beelink", short: "Beelink", url: "https://beelink-1.tail292421.ts.net/orca-agents", icon: "desktop-tower" },
+];   // each machine's company icon, as the site serves it, or an icon
 const EVERY = 5, STEP = 10, STALE = 35 * 60000, KEEP = 24 * 3600000, TITLE = 50, MOST = Math.floor(20 / MACHINES.length);   // the script sends the urgent ones first
 // The status script's PR counts for today, under any of these keys: a number, or a list of PRs
 const REVIEW = ["today.review", "today.inReview", "today.sentToReview", "prs.review", "prsToday.review", "reviewToday"];
@@ -132,13 +133,16 @@ widget = {
     const busy = l => l.agents.find(a => a.group !== "done");
     const open = (a, kid) => (a.pr ? Link(a.pr, kid) : kid), live = a => a.group === "needs" || a.group === "working";
     // The company icon of the machine, with a dot in the color of its state.
-    const logo = (l, d, dim) => Image(l.logo, { mode: "fit", width: d, height: d, cornerRadius: d / 4, background: WELL, opacity: dim ? 0.4 : 1, label: l.short });
+    const logo = (l, d, dim) => l.logo ? Image(l.logo, { mode: "fit", width: d, height: d, cornerRadius: d / 4, background: WELL, opacity: dim ? 0.4 : 1, label: l.short })
+      : ZStack({ width: d, height: d, cornerRadius: d / 4, background: WELL, opacity: dim ? 0.4 : 1, label: l.short }, Icon(l.icon, { font: d >= 26 ? 17 : 13, color: INK }));
     const dot = (g, d) => ZStack({ hidden: !g, label: g ? LOOK[g].word : "" }, Circle({ fill: GROUND, width: d + 4, height: d + 4 }), Circle({ fill: g ? LOOK[g].color : GRAY, width: d, height: d, accentable: g === "needs" }));
     const tile = a => ZStack({ align: "bottomTrailing", width: 36, height: 36 }, ZStack({ width: 36, height: 36, frameAlign: "topLeading" }, logo(a.machine, 32, a.group === "away")), dot(a.group, 10));
     const mark = (l, d) => ZStack({ align: "bottomTrailing", width: d + 4, height: d + 4 }, ZStack({ width: d + 4, height: d + 4, frameAlign: "topLeading" }, logo(l, d, !!l.why)), dot(l.why ? "away" : busy(l)?.group, 8));
     const since = a => (a.why || !a.since ? "" : live(a) ? lasted(ctx.now - a.since) : time(ctx, a.since));
     const long = v.all.some(a => a.name.length > 36);
-    const row = (w, h, compact) => a => open(a, HStack({ spacing: 12, height: h, width: w }, tile(a), VStack({ align: "leading", spacing: 4, ...LEFT },
+    const when = a => since(a) ? t(since(a), 13, "semibold", { color: live(a) ? LOOK[a.group].color : GRAY, fixedSize: true }) : null;
+    // tight: the name on 2 lines and its time, with no second line
+    const row = (w, h, compact) => a => open(a, HStack({ spacing: 12, height: h, width: w }, tile(a), compact === "tight" ? HStack({ spacing: 8, ...LEFT }, t(a.name, 13, "semibold", { privacy: !a.why, lineLimit: 2, ...LEFT }), a.why ? second(a.why, 13, { fixedSize: true }) : when(a)) : VStack({ align: "leading", spacing: 4, ...LEFT },
       t(a.name, 13, "semibold", { privacy: !a.why, lineLimit: long || compact ? 2 : 1, ...LEFT }), compact ? null : HStack({ spacing: 8, ...LEFT }, second(a.why || LOOK[a.group].word + " · " + a.machine.name + prNum(a), 13, LEFT), since(a) ? t(since(a), 13, "semibold", { color: live(a) ? LOOK[a.group].color : GRAY, fixedSize: true }) : null))));
     const fit = (room, least) => room / Math.max(1, Math.floor(room / least));
 
@@ -147,14 +151,18 @@ widget = {
       color: n == null ? GRAY : l.review + l.merged === 0 ? ORANGE : INK });
     const heads = w => [Icon("git-pull-request", { font: 17, color: GRAY, width: w, label: "Sent to review" }), Icon("git-merge", { font: 17, color: GRAY, width: w, label: "Merged" })];
     const ver = () => second("v" + VERSION, 13, { minScale: 0.7, ...LEFT });
-    const half = (l, w, i) => VStack({ spacing: 0, width: w }, HStack({ spacing: 0, height: 24 }, i === 0 ? ver() : Spacer({ minLength: 0 }), heads(44)),
-      HStack({ spacing: 0, height: 40 }, HStack({ ...LEFT }, mark(l, 28)), num(l, l.review, 44, 28, "sent to review"), num(l, l.merged, 44, 28, "merged")));
-    const strip = w => HStack({ spacing: 24, height: 64, width: w }, v.lanes.map((l, i) => half(l, (w - 24 * (MACHINES.length - 1)) / MACHINES.length, i)));
+    const half = (l, w, i) => { const c = Math.min(44, Math.floor((w - 30) / 2)), font = c >= 40 ? 28 : 24;
+      return VStack({ spacing: 0, width: w }, HStack({ spacing: 0, height: 24 }, i === 0 ? ver() : Spacer({ minLength: 0 }), heads(c)),
+        HStack({ spacing: 0, height: 40 }, HStack({ ...LEFT }, mark(l, c >= 40 ? 28 : 24)), num(l, l.review, c, font, "sent to review"), num(l, l.merged, c, font, "merged"))); };
+    const gapX = MACHINES.length > 2 ? 12 : 24;
+    const strip = w => HStack({ spacing: gapX, height: 64, width: w }, v.lanes.map((l, i) => half(l, (w - gapX * (MACHINES.length - 1)) / MACHINES.length, i)));
+    const many = MACHINES.length > 2;
 
     if (small) {
-      const h = (H - 40 - 24 - 4) / 2;
-      return VStack({ ...base, spacing: 4 }, HStack({ spacing: 0, height: 24 }, ver(), Icon("git-pull-request", { font: 17, color: GRAY, width: 42, label: "Sent to review" }), Icon("git-merge", { font: 17, color: GRAY, width: 42, label: "Merged" })),
-        v.lanes.map(l => HStack({ spacing: 0, height: h }, HStack({ ...LEFT }, logo(l, 28, !!l.why)), num(l, l.review, 42, 28, "sent to review"), num(l, l.merged, 42, 28, "merged"))));
+      const h = (H - 40 - 24 - 4 * MACHINES.length) / MACHINES.length;
+      return VStack({ ...base, spacing: 4 }, HStack({ spacing: 0, height: 24 }, ver(), many ? second("PRs today", 13, { fixedSize: true }) : Group(Icon("git-pull-request", { font: 17, color: GRAY, width: 42, label: "Sent to review" }), Icon("git-merge", { font: 17, color: GRAY, width: 42, label: "Merged" }))),
+        v.lanes.map(l => HStack({ spacing: 0, height: h }, HStack({ ...LEFT }, logo(l, many ? 22 : 28, !!l.why)), many ? num(l, l.review == null ? null : l.review + l.merged, 64, 20, "PRs sent to review and merged")   // 3 machines: 1 sum each
+          : Group(num(l, l.review, 42, 28, "sent to review"), num(l, l.merged, 42, 28, "merged")))));
     }
     const title = (font, o = {}) => t(v.old ? "Not up to date" : v.head, font, "bold", { contentTransition: "numericText", ...LEFT, ...o });
     const hero = (d, w) => HStack({ spacing: 16, height: d, width: w }, ring(d, d > 100 ? 12 : 10, d > 100 ? 48 : 34), VStack({ align: "leading", spacing: 2, ...LEFT }, second("Orca agents", 15, LEFT), title(28, { minScale: 0.7 }), v.old ? age(15) : second(rest, 15, { minScale: 0.8, ...LEFT })));
@@ -165,11 +173,11 @@ widget = {
         ZStack({ align: "topTrailing", ...FULL }, rows.length ? agents(w, H - 72, long ? 62 : 52, false, true) : empty(), again())); }
     if (medium) { const side = 88;
       const mini = VStack({ spacing: 0, width: side }, HStack({ spacing: 0, height: 32 }, ver(), heads(28)),
-        v.lanes.map(l => HStack({ spacing: 0, height: (H - 40 - 32) / 2 }, HStack({ ...LEFT }, mark(l, 22)), num(l, l.review, 28, 24, "sent to review"), num(l, l.merged, 28, 24, "merged"))));
+        v.lanes.map(l => HStack({ spacing: 0, height: (H - 40 - 32) / MACHINES.length }, HStack({ ...LEFT }, mark(l, many ? 20 : 22)), num(l, l.review, 28, many ? 20 : 24, "sent to review"), num(l, l.merged, 28, many ? 20 : 24, "merged"))));
       return HStack({ ...base, align: "top", spacing: 12 }, mini, ZStack({ align: "topTrailing", ...FULL }, rows.length ? agents(W - 40 - side - 12, H - 40 - 32, 44, false, true, true) : empty(), again())); }
-    const list = (room, head) => ZStack({ align: "topTrailing", ...FULL }, rows.length ? agents(W - 40, room, long ? 56 : 44, head, true) : empty(), again());
+    const list = (room, head, mode) => ZStack({ align: "topTrailing", ...FULL }, rows.length ? agents(W - 40, room, mode ? 44 : long ? 56 : 44, head, true, mode) : empty(), again());
     if (xl) return VStack(base, hero(84, W - 40), VStack({ height: 12 }), strip(W - 40), VStack({ height: 12 }), list(H - 40 - 84 - 12 - 64 - 12 - 32, false));
-    return VStack(base, strip(W - 40), VStack({ height: 12 }), list(H - 40 - 64 - 12 - 32, true));
+    return VStack(base, strip(W - 40), VStack({ height: 12 }), list(H - 40 - 64 - 12 - 32, true, many ? "tight" : ""));
   },
 
   extraWide: ctx => widget.render(ctx),
