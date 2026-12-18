@@ -1,0 +1,38 @@
+{
+ "skill": "ac03dee0.b6442e2f",
+ "harness": "1.1",
+ "name": "Orca Agents",
+ "prompt": "Build me one for Orca ADE. I want it to show my running agents, from my machines: Dox laptop and Radar laptop. Make the UI look cooler, like a good app designer would. Show each machine's company icon (Dox, GoRadar) on the left. Tapping an agent opens its PR. Keep it updated as often as possible. Remove the amount done and track the number of PRs sent to review and PRs merged today, per machine: I want to get a few things done on each machine each day, and if I see zero I'll go complete a task. Still show a list of the most recent Orca workspaces, done or active",
+ "look": {
+  "level": 2,
+  "style": "Segment ring",
+  "idea": "Which agents wait for me, and for how long",
+  "hero": "The count in a ring of agent segments",
+  "archetype": "ring",
+  "palette": "white or near black card, orange, blue, green for states",
+  "type": "system"
+ },
+ "hosts": [
+  "matts-macbook-pro-2.tail292421.ts.net",
+  "matts-macbook-pro-16-inch-m5-pro.tail292421.ts.net",
+  "icons.duckduckgo.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "asked",
+   "words": "keep this updated constantly, the 15 min delay is rough",
+   "minutes": 5,
+   "wanted": 1,
+   "event": true
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 10
+  }
+ ]
+}
