@@ -3,7 +3,7 @@
 An iPhone/iPad Home Screen widget for the Claude app. It shows:
 
 - PRs sent to review and PRs merged today, per machine (Dox laptop, Radar laptop, Beelink). A machine at zero shows orange zeros.
-- The most recent Orca workspaces, active or done in the last 24 hours. Tap one to open its PR.
+- The most recent Orca workspaces, active or done, however old (up to 6 per machine, as each machine sends them). Tap one to open its PR.
 
 Each machine serves its status inside the tailnet at `/orca-agents`. For the PR counts, the reply includes:
 

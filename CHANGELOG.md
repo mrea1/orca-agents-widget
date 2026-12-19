@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.0.3 (2026-12-18)
+
+- Recent workspaces list no longer drops done workspaces older than 24 hours; it shows every workspace each machine sends, newest first.
+
 ## v0.0.2 (2026-12-18)
 
 - Beelink (beelink-1) added as a third machine, with a desktop icon.

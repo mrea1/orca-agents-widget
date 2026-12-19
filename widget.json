@@ -1,8 +1,8 @@
 {
- "skill": "ac03dee0.2fa64f84",
+ "skill": "070e2f67.7954d994",
  "harness": "1.1",
  "name": "Orca Agents",
- "prompt": "Build me one for Orca ADE. I want it to show my running agents, from my machines: Dox laptop and Radar laptop. Make the UI look cooler, like a good app designer would. Show each machine's company icon (Dox, GoRadar) on the left. Tapping an agent opens its PR. Keep it updated as often as possible. Remove the amount done and track the number of PRs sent to review and PRs merged today, per machine: I want to get a few things done on each machine each day, and if I see zero I'll go complete a task. Still show a list of the most recent Orca workspaces, done or active. Also show the Beelink (beelink-1), which runs an Orca workspace",
+ "prompt": "Build me one for Orca ADE. I want it to show my running agents, from my machines: Dox laptop and Radar laptop. Make the UI look cooler, like a good app designer would. Show each machine's company icon (Dox, GoRadar) on the left. Tapping an agent opens its PR. Keep it updated as often as possible. Remove the amount done and track the number of PRs sent to review and PRs merged today, per machine: I want to get a few things done on each machine each day, and if I see zero I'll go complete a task. Still show a list of the most recent Orca workspaces, done or active, with no 24 hour limit. Also show the Beelink (beelink-1), which runs an Orca workspace",
  "look": {
   "level": 2,
   "style": "Segment ring",

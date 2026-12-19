@@ -1,11 +1,11 @@
 // Orca agents on each machine: who needs you, who works, and how many PRs each machine sent to review and merged today. Each machine serves its own status inside the tailnet.
-const VERSION = "0.0.2";   // shown in the widget; each change is a release
+const VERSION = "0.0.3";   // shown in the widget; each change is a release
 const MACHINES = [
   { name: "Dox laptop", short: "Dox", url: "https://matts-macbook-pro-2.tail292421.ts.net/orca-agents", logo: "https://icons.duckduckgo.com/ip3/doximity.com.ico" },
   { name: "Radar laptop", short: "Radar", url: "https://matts-macbook-pro-16-inch-m5-pro.tail292421.ts.net/orca-agents", logo: "https://icons.duckduckgo.com/ip3/goradar.com.ico" },
   { name: "Beelink", short: "Beelink", url: "https://beelink-1.tail292421.ts.net/orca-agents", icon: "desktop-tower" },
 ];   // each machine's company icon, as the site serves it, or an icon
-const EVERY = 5, STEP = 10, STALE = 35 * 60000, KEEP = 24 * 3600000, TITLE = 50, MOST = Math.floor(20 / MACHINES.length);   // the script sends the urgent ones first
+const EVERY = 5, STEP = 10, STALE = 35 * 60000, TITLE = 50, MOST = Math.floor(20 / MACHINES.length);   // the script sends the urgent ones first
 // The status script's PR counts for today, under any of these keys: a number, or a list of PRs
 const REVIEW = ["today.review", "today.inReview", "today.sentToReview", "prs.review", "prsToday.review", "reviewToday"];
 const MERGED = ["today.merged", "prs.merged", "prsToday.merged", "mergedToday"];
@@ -79,13 +79,13 @@ const time = (ctx, at) => {
     : sayDay(day, ctx.locale, ago < 7 ? { weekday: "short" } : { month: "short", day: "numeric" });
 };
 const lasted = ms => { const m = Math.max(0, Math.floor(ms / 60000)), h = Math.floor(m / 60); return m < 1 ? "now" : h < 1 ? m + "m" : h < 10 ? h + "h " + (m % 60 ? m % 60 + "m" : "") : h < 48 ? h + "h" : Math.floor(h / 24) + "d"; };
-// What to show now: the recent workspaces, active or done in the last day. Those that need you first, then the newest. And each machine's PRs of today.
+// What to show now: every workspace the machines send, active or done, however old. Those that need you first, then the newest. And each machine's PRs of today.
 const newest = (a, b) => (b.group === "needs") - (a.group === "needs") || b.since - a.since;
 const view = ctx => {
   const today = dayOf(ctx.now, ctx.timeZone);
   const lanes = MACHINES.map((m, i) => { const r = ctx.state.machines[i] || { why: "", agents: [] }, ok = r.prDay === today;
     return { ...m, why: r.why, ok, review: ok ? r.review ?? 0 : null, merged: ok ? r.merged ?? 0 : null, noCounts: r.prDay === -1,
-      agents: r.agents.filter(a => a.group === "needs" || a.group === "working" || ctx.now - a.since < KEEP).sort(newest) }; });
+      agents: [...r.agents].sort(newest) }; });
   const all = lanes.flatMap(l => l.agents.map(a => ({ ...a, machine: l }))).sort(newest), live = all.filter(a => a.group !== "done");
   const n = g => all.filter(a => a.group === g).length, away = lanes.filter(l => l.why);
   const needs = n("needs"), failed = n("failed"), working = n("working");
